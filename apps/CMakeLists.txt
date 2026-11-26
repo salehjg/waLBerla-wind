@@ -5,6 +5,7 @@ add_subdirectory(LBM_CPU_CP)
 add_subdirectory(LBM_CPU_AMR)
 
 add_subdirectory(GeneratedApp_cpu_uniform)
+add_subdirectory(BenchmarkApp_cpu_uniform)
 add_subdirectory(GeneratedApp_cpu_staticRefinement)
 
 if ( WALBERLA_BUILD_WITH_GPU_SUPPORT)
