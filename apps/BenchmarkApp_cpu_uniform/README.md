@@ -21,7 +21,9 @@ Then:
 - `LBMGeneration.py`: the streaming pattern and the instruction set come from the variant (see below); for in-place
   patterns the macroscopic getter is generated as `waLBerlaWind_MacroGetter_EVEN`/`_ODD`, as the AppGenerator does it.
 - `main.cpp`: prints a checksum after the run (sum of the density and of |u|² over all interior cells), to compare
-  variants; runs `Parameters.warmupSteps` (default 0) untimed steps before the timed ones.
+  variants; runs `Parameters.warmupSteps` (default 0) untimed steps before the timed ones; writes VTK files only
+  if the configuration has an `Output.VTK` block (`benchmark.prm` has none, so timed runs are unchanged), e.g.
+  `-Output.VTK.writeFrequency=20 -Output.VTK.fields.velocity=1` on the command line.
 - `CMakeLists.txt`: one executable per variant.
 - `benchmark.prm`: the generated `input.prm` with one 64³ block per process, 100 time steps and no turbine. The
   generated `input.prm` and the turbine data files (blade, tower, airfoils, controllers) are left out: without a

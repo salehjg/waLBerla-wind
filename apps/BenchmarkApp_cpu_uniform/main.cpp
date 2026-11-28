@@ -328,6 +328,11 @@ namespace turbine_core {
         // log remaining time
         timeloop.addFuncAfterTimeStep( walberla::timing::RemainingTimeLogger( timeloop.getNrOfTimeSteps(), remainingTimeLoggerFrequency ), "Remaining time logger" );
 
+        // Added for animations (README.md): VTK output only with an Output.VTK block, which benchmark.prm does not
+        // have, so timed runs keep the time loop above
+        if( globalConfig->getOneBlock("Output").getNumBlocks("VTK") > 0 )
+            timeloop.addFuncAfterTimeStep( output, "VTK output" );
+
         // Added for the benchmark (README.md): untimed steps before the timed ones
         const uint_t warmupSteps = parameters.getParameter<uint_t>("warmupSteps", uint_t(0));
         for( uint_t i = 0; i < warmupSteps; ++i )
