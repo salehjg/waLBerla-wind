@@ -43,7 +43,7 @@ def generate_flow_driver_collection(generation_context: CodeGenerationContext, c
         refinement_scaling = None
 
     # create flow driver classes
-    for driver_enum, driver in set(driver_dict.items()):
+    for driver_enum, driver in driver_dict.items():
 
         driver_class_name = driver.__name__ + "Driver"
         driver_obj = driver(force_field=force_field, velocity_field=velocity_field, scaling_factor=scaling_factor)
