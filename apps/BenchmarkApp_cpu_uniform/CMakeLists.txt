@@ -1,7 +1,7 @@
 #  CPU benchmark of waLBerla-wind's uniform-grid app, one executable per variant (docs/notes8 of walberla-rvv-support).
 #  main.cpp and LBMGeneration.py come from the AppGenerator (README.md says with which settings);
-#  LBMGeneration.py then got the variant: <streaming pattern>_<instruction set>, e.g. pull_none, aa_rvv,
-#  aa_rvv_ext-vf-fma-pf128. Instruction set "none": no explicit vectors (the compiler may still auto-vectorize).
+#  LBMGeneration.py then got the variant: <streaming pattern>_<instruction set>, e.g. pull_none, aa_rvv.lgcy,
+#  aa_rvv.our1-vf-fma-pf128. Instruction set "none": no explicit vectors (the compiler may still auto-vectorize).
 #  Run: TurbineBenchmark_cpu_uniform_<variant> benchmark.prm
 
 waLBerla_link_files_to_builddir( *.prm )

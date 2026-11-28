@@ -35,13 +35,15 @@ Then:
 
 - streaming pattern: `pull`, or an in-place pattern of lbmpy such as `aa`;
 - instruction set: `none` (no explicit vectors; the compiler may still auto-vectorize) or any pystencils vector
-  instruction set, e.g. `avx`, `rvv`, `rvv_ext-vf-fma-pf128`.
+  instruction set, e.g. `avx`, `rvv`, `rvv.our1-vf-fma-pf128`. With the pystencils branch of walberla-rvv-support,
+  `<isa>.lgcy` names pystencils' own instruction set explicitly (`rvv.lgcy` is `rvv`) and `<isa>.our<N>` is an
+  experimental backend of that project (`rvv.our1`, with options after `-`).
 
 ```bash
-cmake ... -DWIND_BENCHMARK_VARIANTS="pull_none;aa_none;pull_rvv;aa_rvv"
-make TurbineBenchmark_cpu_uniform_aa_rvv
-mpirun -np 1 ./TurbineBenchmark_cpu_uniform_aa_rvv benchmark.prm
-mpirun -np 8 ./TurbineBenchmark_cpu_uniform_aa_rvv benchmark.prm -DomainSetup.domainSize="<128,128,128>"
+cmake ... -DWIND_BENCHMARK_VARIANTS="pull_none;aa_none;pull_rvv.lgcy;aa_rvv.our1-vf-fma"
+make TurbineBenchmark_cpu_uniform_aa_rvv.our1-vf-fma
+mpirun -np 1 ./TurbineBenchmark_cpu_uniform_aa_rvv.our1-vf-fma benchmark.prm
+mpirun -np 8 ./TurbineBenchmark_cpu_uniform_aa_rvv.our1-vf-fma benchmark.prm -DomainSetup.domainSize="<128,128,128>"
 ```
 
 Shifted-periodic inflow refuses in-place patterns (`main.cpp`), so `benchmark.prm` uses periodic inflow and outflow.
