@@ -37,7 +37,8 @@ Then:
 - instruction set: `none` (no explicit vectors; the compiler may still auto-vectorize) or any pystencils vector
   instruction set, e.g. `avx`, `rvv`, `rvv.our1-vf-fma-pf128`. With the pystencils branch of walberla-rvv-support,
   `<isa>.lgcy` names pystencils' own instruction set explicitly (`rvv.lgcy` is `rvv`) and `<isa>.our<N>` is an
-  experimental backend of that project (`rvv.our1`, with options after `-`).
+  experimental backend of that project (`rvv.our1`, with options after `-`; `rvv.our2-vls<N>`, whose fixed-size
+  vector types need `-mrvv-vector-bits=zvl`: `CMakeLists.txt` gives it to that variant's generated code only).
 
 ```bash
 cmake ... -DWIND_BENCHMARK_VARIANTS="pull_none;aa_none;pull_rvv.lgcy;aa_rvv.our1-vf-fma"

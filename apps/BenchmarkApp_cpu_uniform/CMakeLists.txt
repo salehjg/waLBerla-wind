@@ -41,6 +41,11 @@ foreach( variant ${WIND_BENCHMARK_VARIANTS} )
             FlowDriverCollection.h
             Drivers.h Drivers.cpp
     )
+    if( variant MATCHES "_rvv[.]our2-" )
+        # rvv.our2's fixed-size vector types (pystencils' rvv_our2.h) need it; only the generated code gets it, so
+        # main.cpp, which sees the types only as declarations, is compiled as in every other variant
+        target_compile_options( ${name}_Generation PRIVATE -mrvv-vector-bits=zvl )
+    endif()
 
     add_executable( ${name} main.cpp )
     target_link_libraries( ${name}
