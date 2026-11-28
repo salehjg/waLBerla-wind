@@ -2,6 +2,7 @@
 #  main.cpp and LBMGeneration.py come from the AppGenerator (README.md says with which settings);
 #  LBMGeneration.py then got the variant: <streaming pattern>_<instruction set>, e.g. pull_none, aa_rvv.lgcy,
 #  aa_rvv.our1-vf-fma-pf128. Instruction set "none": no explicit vectors (the compiler may still auto-vectorize).
+#  A suffix "+zvl" compiles the generated code with -mrvv-vector-bits=zvl too, as rvv.our2's always is.
 #  Run: TurbineBenchmark_cpu_uniform_<variant> benchmark.prm
 
 waLBerla_link_files_to_builddir( *.prm )
@@ -41,9 +42,10 @@ foreach( variant ${WIND_BENCHMARK_VARIANTS} )
             FlowDriverCollection.h
             Drivers.h Drivers.cpp
     )
-    if( variant MATCHES "_rvv[.]our2-" )
+    if( variant MATCHES "_rvv[.]our2-|[+]zvl$" )
         # rvv.our2's fixed-size vector types (pystencils' rvv_our2.h) need it; only the generated code gets it, so
-        # main.cpp, which sees the types only as declarations, is compiled as in every other variant
+        # main.cpp, which sees the types only as declarations, is compiled as in every other variant. "+zvl": the
+        # same flag for another backend, to see what the flag alone changes
         target_compile_options( ${name}_Generation PRIVATE -mrvv-vector-bits=zvl )
     endif()
 

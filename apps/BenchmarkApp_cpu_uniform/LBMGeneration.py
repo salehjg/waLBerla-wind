@@ -94,6 +94,7 @@ with CodeGeneration() as ctx:
     instruction_set = 'default'
     if ctx.config:
         streaming_pattern, _, instruction_set = ctx.config.partition('_')
+        instruction_set = instruction_set.partition('+')[0]  # "+zvl" is a compile flag (CMakeLists.txt)
 
     omega = sp.Symbol("omega")
 
