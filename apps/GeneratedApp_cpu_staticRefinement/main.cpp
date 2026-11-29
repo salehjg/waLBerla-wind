@@ -1,4 +1,5 @@
 #include <iostream>
+#include <iomanip>
 #include <cmath>
 #include <vector>
 #include <functional>
@@ -492,6 +493,11 @@ namespace turbine_core {
 
         WALBERLA_LOG_INFO_ON_ROOT("Running timeloop...")
 
+        // Added for benchmarking: untimed steps before the timed ones (default 0: as generated)
+        const uint_t warmupSteps = parameters.getParameter<uint_t>("warmupSteps", uint_t(0));
+        for( uint_t i = 0; i < warmupSteps; ++i )
+            timeloop.singleStep();
+
         WALBERLA_MPI_WORLD_BARRIER()
 
         walberla::timing::TimingPool<TimingPolicy_T> timing;
@@ -526,6 +532,20 @@ namespace turbine_core {
 
         walberla::lbm::PerformanceEvaluation<FlagField_T> performance(blocks, flagFieldID, FluidFlagUID);
         performance.logResultOnRoot(timesteps, time);
+
+        // Added for benchmarking: sums over the interior cells of all blocks (all levels), to compare variants
+        double rhoSum = 0.0, uSquaredSum = 0.0;
+        for( auto & block : *blocks ) {
+            const auto * rho = block.getData<ScalarField_T>(densityFieldCpuID);
+            const auto * u = block.getData<VectorField_T>(velocityFieldCpuID);
+            WALBERLA_FOR_ALL_CELLS_XYZ_OMP(rho, omp parallel for schedule(static) reduction(+:rhoSum,uSquaredSum),
+                rhoSum += double(rho->get(x, y, z));
+                uSquaredSum += double(u->get(x, y, z, 0)) * double(u->get(x, y, z, 0)) + double(u->get(x, y, z, 1)) * double(u->get(x, y, z, 1)) + double(u->get(x, y, z, 2)) * double(u->get(x, y, z, 2));
+            )
+        }
+        walberla::mpi::reduceInplace(rhoSum, walberla::mpi::SUM);
+        walberla::mpi::reduceInplace(uSquaredSum, walberla::mpi::SUM);
+        WALBERLA_LOG_INFO_ON_ROOT(std::setprecision(17) << "Checksum: sum(rho) = " << rhoSum << ", sum(|u|^2) = " << uSquaredSum)
 
         farm.calculatePowerAndThrust();
 

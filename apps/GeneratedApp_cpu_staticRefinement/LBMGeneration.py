@@ -89,6 +89,12 @@ with CodeGeneration() as ctx:
     target = Target.CPU
     layout = 'fzyx'
     streaming_pattern = 'pull'
+    # Added for benchmarking (CMakeLists.txt): a variant <streaming pattern>_<instruction set>, e.g. aa_rvv.lgcy;
+    # instruction set "none": no explicit vectors. Without a variant: pull and waLBerla's default, as generated.
+    instruction_set = 'default'
+    if ctx.config and ctx.config != 'default_codegen':  # waLBerla's name for a target without CODEGEN_CFG
+        streaming_pattern, _, instruction_set = ctx.config.partition('_')
+        instruction_set = instruction_set.partition('+')[0]  # "+zvl" is a compile flag (CMakeLists.txt)
 
     omega = sp.Symbol("omega")
 
@@ -180,7 +186,9 @@ with CodeGeneration() as ctx:
 
     #   Macro getter -> used when loading snapshot
     getter_assignments = macroscopic_values_getter(lb_method, velocity=velocity_field.center_vector,
-                                                   pdfs=pdfs.center_vector, density=density_field.center)
+                                                   pdfs=pdfs if is_inplace(streaming_pattern) else pdfs.center_vector,
+                                                   density=density_field.center, streaming_pattern=streaming_pattern,
+                                                   previous_timestep=get_timesteps(streaming_pattern)[0])
     generate_sweep(ctx, 'waLBerlaWind_MacroGetter', getter_assignments)
 
     # MACROSCOPIC FIELD PACK INFOS
@@ -250,6 +258,8 @@ with CodeGeneration() as ctx:
 
     name = 'waLBerlaWind'
     cpu_vectorise_info = {'nontemporal': True}
+    if instruction_set != 'default':
+        cpu_vectorise_info['instruction_set'] = None if instruction_set == 'none' else instruction_set
     generate_lbm_package(ctx, name=f"{name}_",
                          collision_rule=collision_rule,
                          lbm_config=lbm_config, lbm_optimisation=lbm_optimisation,
