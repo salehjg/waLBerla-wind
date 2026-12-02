@@ -83,6 +83,11 @@ foreach( variant ${WIND_STATIC_REFINEMENT_VARIANTS} )
     if( variant MATCHES "_rvv[.]our2-|[+]zvl$" )
         target_compile_options( ${name}_Generation PRIVATE -mrvv-vector-bits=zvl )
     endif()
+    # a variant's own flags for its generated code, e.g. the -D macros of pystencils' rvv_our2_tune.h
+    # (walberla-rvv-support, docs/notes16: bench.py passes WALBERLA_KERNEL_FLAGS_<variant>, a ;-list)
+    if( DEFINED WALBERLA_KERNEL_FLAGS_${variant} )
+        target_compile_options( ${name}_Generation PRIVATE ${WALBERLA_KERNEL_FLAGS_${variant}} )
+    endif()
 
     add_executable( ${name} main.cpp )
     target_link_libraries( ${name}
