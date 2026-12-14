@@ -88,10 +88,10 @@ ghost_layers = 1
 
 
 def let_compiler_vectorize(ast):
-    """For the plain C kernels (instruction set "none"): writes into the code that the fields' stride along x is 1
-    (fzyx layout) and that the iterations of the loop over x are independent ("#pragma omp simd": every cell reads
-    and writes its own set of locations). With both, and -fopenmp-simd (CMakeLists.txt), GCC and Clang vectorize
-    the loop; as generated before, they left it scalar."""
+    """For the instruction set "simd": plain C kernels that the compiler vectorizes. Writes into the code that the
+    fields' stride along x is 1 (fzyx layout) and that the iterations of the loop over x are independent ("#pragma
+    omp simd": every cell reads and writes its own set of locations). With both, and -fopenmp-simd (CMakeLists.txt),
+    GCC and Clang vectorize the loop; the plain C of "none" they leave scalar."""
     replace_inner_stride_with_one(ast)
     add_pragmas(ast, ["#pragma omp simd"])
 
@@ -102,7 +102,8 @@ with CodeGeneration() as ctx:
     layout = 'fzyx'
     streaming_pattern = 'pull'
     # Added for benchmarking (CMakeLists.txt): a variant <streaming pattern>_<instruction set>, e.g. aa_rvv.lgcy;
-    # instruction set "none": no explicit vectors. Without a variant: pull and waLBerla's default, as generated.
+    # instruction set "none": no explicit vectors; "simd": the same plain C written so that the compiler vectorizes
+    # it (let_compiler_vectorize). Without a variant: pull and waLBerla's default, as generated.
     instruction_set = 'default'
     if ctx.config and ctx.config != 'default_codegen':  # waLBerla's name for a target without CODEGEN_CFG
         streaming_pattern, _, instruction_set = ctx.config.partition('_')
@@ -271,7 +272,7 @@ with CodeGeneration() as ctx:
     name = 'waLBerlaWind'
     cpu_vectorise_info = {'nontemporal': True}
     if instruction_set != 'default':
-        cpu_vectorise_info['instruction_set'] = None if instruction_set == 'none' else instruction_set
+        cpu_vectorise_info['instruction_set'] = None if instruction_set in ('none', 'simd') else instruction_set
     generate_lbm_package(ctx, name=f"{name}_",
                          collision_rule=collision_rule,
                          lbm_config=lbm_config, lbm_optimisation=lbm_optimisation,
@@ -279,7 +280,7 @@ with CodeGeneration() as ctx:
                          macroscopic_fields=macroscopic_fields,
                          target=target,
                          cpu_vectorize_info=cpu_vectorise_info,
-                         cpu_prepend_optimizations=[let_compiler_vectorize] if instruction_set == 'none' else [])
+                         cpu_prepend_optimizations=[let_compiler_vectorize] if instruction_set == 'simd' else [])
 
     info_header_params = {
         'name': name,

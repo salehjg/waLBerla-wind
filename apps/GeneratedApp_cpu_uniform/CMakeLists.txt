@@ -44,7 +44,7 @@ target_link_libraries( TurbineApp_cpu_uniform
 
 )
 # Added for benchmarking (walberla-rvv-support, docs/notes17; as in GeneratedApp_cpu_staticRefinement): more executables
-# of this app, one per variant <streaming pattern>_<instruction set>[+zvl], e.g. pull_none, aa_rvv.lgcy,
+# of this app, one per variant <streaming pattern>_<instruction set>[+zvl], e.g. aa_none, aa_simd+zvl, aa_rvv.lgcy,
 # aa_rvv.our2-vls256-pf128 (LBMGeneration.py reads it; "+zvl" compiles the generated code with -mrvv-vector-bits=zvl, as
 # rvv.our2's always is). The target above stays as generated. Run: TurbineApp_cpu_uniform_<variant> <case>.prm
 set( WIND_UNIFORM_VARIANTS "" CACHE STRING
@@ -84,8 +84,13 @@ foreach( variant ${WIND_UNIFORM_VARIANTS} )
         target_compile_options( ${name}_Generation PRIVATE -mrvv-vector-bits=zvl )
     endif()
     if( variant MATCHES "_none([+]|$)" )
-        # the plain C kernels: -fopenmp-simd makes the compiler read their "#pragma omp simd" (LBMGeneration.py;
-        # no threads, no OpenMP library), -fno-math-errno lets it vectorize loops that call sqrt or pow
+        # plain C that stays scalar: the compiler's vectorizer is off for the generated code
+        target_compile_options( ${name}_Generation PRIVATE -fno-tree-vectorize -fno-tree-slp-vectorize )
+    endif()
+    if( variant MATCHES "_simd([+]|$)" )
+        # plain C that the compiler vectorizes: -fopenmp-simd makes it read the kernels' "#pragma omp simd"
+        # (LBMGeneration.py; no threads, no OpenMP library), -fno-math-errno lets it vectorize loops that call
+        # sqrt or pow
         target_compile_options( ${name}_Generation PRIVATE -fopenmp-simd -fno-math-errno )
     endif()
     # a variant's own flags for its generated code, e.g. the -D macros of pystencils' rvv_our2_tune.h
