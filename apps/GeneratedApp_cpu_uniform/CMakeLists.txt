@@ -83,6 +83,11 @@ foreach( variant ${WIND_UNIFORM_VARIANTS} )
     if( variant MATCHES "_rvv[.]our2-|[+]zvl$" )
         target_compile_options( ${name}_Generation PRIVATE -mrvv-vector-bits=zvl )
     endif()
+    if( variant MATCHES "_none([+]|$)" )
+        # the plain C kernels: -fopenmp-simd makes the compiler read their "#pragma omp simd" (LBMGeneration.py;
+        # no threads, no OpenMP library), -fno-math-errno lets it vectorize loops that call sqrt or pow
+        target_compile_options( ${name}_Generation PRIVATE -fopenmp-simd -fno-math-errno )
+    endif()
     # a variant's own flags for its generated code, e.g. the -D macros of pystencils' rvv_our2_tune.h
     # (walberla-rvv-support, docs/notes16: bench.py passes WALBERLA_KERNEL_FLAGS_<variant>, a ;-list)
     if( DEFINED WALBERLA_KERNEL_FLAGS_${variant} )

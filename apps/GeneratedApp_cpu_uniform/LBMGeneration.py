@@ -2,6 +2,8 @@
 from dataclasses import replace
 
 import pystencils as ps
+from pystencils.cpu.kernelcreation import add_pragmas
+from pystencils.transformations import replace_inner_stride_with_one
 from lbmpy.macroscopic_value_kernels import pdf_initialization_assignments, macroscopic_values_getter
 from lbmpy.flow_statistics import welford_assignments
 from lbmpy.utils import second_order_moment_tensor
@@ -83,6 +85,16 @@ namespace codegen {{
 """
 
 ghost_layers = 1
+
+
+def let_compiler_vectorize(ast):
+    """For the plain C kernels (instruction set "none"): writes into the code that the fields' stride along x is 1
+    (fzyx layout) and that the iterations of the loop over x are independent ("#pragma omp simd": every cell reads
+    and writes its own set of locations). With both, and -fopenmp-simd (CMakeLists.txt), GCC and Clang vectorize
+    the loop; as generated before, they left it scalar."""
+    replace_inner_stride_with_one(ast)
+    add_pragmas(ast, ["#pragma omp simd"])
+
 
 with CodeGeneration() as ctx:
 
@@ -266,7 +278,8 @@ with CodeGeneration() as ctx:
                          nonuniform=False, boundaries=[no_slip, free_slip, wfb, uniform_ubb, loglaw_ubb, outflow],
                          macroscopic_fields=macroscopic_fields,
                          target=target,
-                         cpu_vectorize_info=cpu_vectorise_info)
+                         cpu_vectorize_info=cpu_vectorise_info,
+                         cpu_prepend_optimizations=[let_compiler_vectorize] if instruction_set == 'none' else [])
 
     info_header_params = {
         'name': name,
